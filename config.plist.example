@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 手动指定端口时使用。自动发现失败才需要；删掉 Port 键即恢复自动发现 -->
+	<key>Port</key>
+	<integer>42000</integer>
+	<key>Host</key>
+	<string>127.0.0.1</string>
+	<!-- 若 Swipt 开发者设置里开了 Authentication，把 token 填这里；留空则自动从数据库读 -->
+	<key>Token</key>
+	<string></string>
+	<key>AuthEnabled</key>
+	<false/>
+	<!-- 点击按钮时执行的 JS 文件路径；文件内容为纯 JS，例如 device.info() -->
+	<key>ScriptPath</key>
+	<string>/var/jb/etc/swipt-float/script.js</string>
+</dict>
+</plist>

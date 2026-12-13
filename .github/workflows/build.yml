@@ -1,0 +1,81 @@
+name: Build SwiptFloat deb
+
+# 推送到 main/master 或手动点 Run workflow 时，在云端 macOS 上自动安装
+# Theos + iPhoneOS16.5 SDK 并编译出 rootless deb，最后作为 Artifact 提供下载。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          brew install dpkg ldid xz
+          echo "dpkg-deb=$(command -v dpkg-deb)"
+
+      # 该 Action 会把 Theos 装到 $RUNNER_TEMP/theos 并导出 THEOS 环境变量，
+      # 同时把 waruhachi/sdks（含 iPhoneOS16.5.sdk）放进 $THEOS/sdks。
+      # 只启用 WeakerSimulator 之类用不到的组件全部关掉，减少 clone 体积。
+      - name: Setup Theos + iOS 16.5 SDK
+        uses: waruhachi/theos-action@v2.6.6
+        with:
+          theos-src: 'waruhachi/theos'
+          theos-branch: 'main'
+          sdks-src: 'waruhachi/sdks'
+          sdks-branch: 'main'
+          remotelog: 'false'
+          libgcuniversal: 'false'
+          altlist: 'false'
+          comet: 'false'
+          orion: 'false'
+          shook: 'false'
+          libsandy: 'false'
+
+      - name: Show toolchain
+        run: |
+          echo "THEOS=$THEOS"
+          echo "SDKs:"
+          ls -d "$THEOS"/sdks/iPhoneOS*.sdk 2>/dev/null || true
+          xcodebuild -version 2>/dev/null | head -3 || true
+
+      - name: Build rootless deb
+        id: build
+        run: |
+          set -o pipefail
+          make clean || true
+          make -j$(sysctl -n hw.ncpu) package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless 2>&1 | tee build.log
+          echo "--- packages ---"
+          ls -la packages/
+          test -n "$(ls -A packages/*.deb 2>/dev/null)" || { echo "no deb produced"; exit 1; }
+
+      - name: Upload deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: swipfloat-rootless-deb
+          path: |
+            packages/*.deb
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,13 @@
+// 点击悬浮按钮时执行。支持 top-level await。
+// 这里给出几个常用示例，取消注释即可使用。
+
+// 1. 设备信息
+device.info()
+
+// 2. 读取当前屏幕上的文字（读屏能力是 swiplet 的核心）
+// const text = await screen.text();
+// console.log(text);
+
+// 3. 调用已安装的 swiplet action
+// const result = await swiplet.call("com.example.myfw", "main", {});
+// console.log(JSON.stringify(result));
