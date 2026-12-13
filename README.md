@@ -27,8 +27,32 @@ Swipt 的"运行状态"有三层，本项目覆盖了其中两层：
 ## 环境
 
 - iPhone X (A11) / iOS 16.7.16 / palera1n rootless / ElleKit
-- 编译机：macOS + Theos + iOS 16 SDK（Windows 上无法编译本项目）
+- 编译：GitHub Actions 云端 macOS（无需本地 Mac），或本地 macOS + Theos + iOS 16 SDK
 - Swipt 已安装，且「开发者设置 → Local Network」已开启
+
+## 云端编译（推荐，无需 Mac）
+
+仓库已带 `.github/workflows/build.yml`，推送后自动在云端装 Theos + iPhoneOS16.5 SDK 并打包。
+
+1. 在 GitHub 网页新建一个**空仓库**（public 或 private 均可，不要勾 README/license）。
+2. 在工作区根目录运行（把 URL 换成你的仓库地址）：
+   ```powershell
+   .\push-to-github.ps1 -RepoUrl "https://github.com/<用户名>/<仓库名>.git"
+   ```
+   首次推送会弹浏览器做 GitHub 认证。
+3. 打开仓库的 **Actions** 页，等 `Build SwiptFloat deb` 跑完（约 3–8 分钟）。
+4. 在成功那次运行页面底部 **Artifacts** 下载 `swipfloat-rootless-deb`，解压得 `.deb`。
+5. 传到手机安装（rootless 自动落到 `/var/jb/`）：
+   ```
+   dpkg -i com.pcxx.swipfloat_*.deb
+   killall -9 SpringBoard
+   ```
+
+失败时下载 `build-log` artifact，里面是完整 `make` 输出。
+
+## 本地 Mac 编译
+
+`./build-on-mac.sh` 会自动检查 Theos / SDK / dpkg-deb 并打包（等价于 `make package`）。
 
 ## 编译安装
 
