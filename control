@@ -1,6 +1,6 @@
 Package: com.pcxx.swipfloat
 Name: SwiptFloat
-Version: 0.0.1
+Version: 0.0.2
 Architecture: iphoneos-arm64
 Description: 悬浮按钮，通过 Swipt 本地 MCP API (/mcp) 在设备上运行 JavaScript。端口与 token 自动从 Swipt 偏好数据库发现，支持拖动、点击运行脚本、长按临时输入 JS。
 Maintainer: PCXX
