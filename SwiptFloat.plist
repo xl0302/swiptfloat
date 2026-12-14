@@ -5,20 +5,17 @@
 	<key>Filter</key>
 	<dict>
 		<!--
-		  目标：UC 浏览器进程。
-		  同一 key 内多个值是 OR；Mode=Any 让 Bundles 与 Executables
-		  任一命中即可，避免多键默认 AND 导致永不匹配的坑。
-		  UC 国行 iOS 包名通常是 com.UCMobile，国际版 com.UCMobile.intl。
-		  若仍未命中，看诊断日志里记录的实际 bundle id 再补进来。
+		  目标：UC 浏览器极速版（用户设备实测 bundle id = com.ucweb.iphone.pro）。
+		  之前猜 com.UCMobile 一直不匹配，导致 dylib 从未注入。
+		  同一 key 内多个值是 OR；Mode=Any 让 Bundles 与 Executables 任一命中即可。
 		-->
 		<key>Mode</key>
 		<string>Any</string>
 		<key>Bundles</key>
 		<array>
+			<string>com.ucweb.iphone.pro</string>
 			<string>com.UCMobile</string>
 			<string>com.ucmobile</string>
-			<string>com.UCMobile.intl</string>
-			<string>com.ucmobile.intl</string>
 		</array>
 		<key>Executables</key>
 		<array>
