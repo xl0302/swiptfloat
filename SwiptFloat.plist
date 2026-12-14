@@ -4,12 +4,17 @@
 <dict>
 	<key>Filter</key>
 	<dict>
-		<!-- 只注入 SpringBoard。Tweak.x 只有 %ctor 没有 %hook，
-		     不显式给过滤器的话 Theos 可能生成空 filter → 每个 App 都被注入。 -->
-		<key>Bundles</key>
-		<array>
-			<string>com.apple.springboard</string>
-		</array>
+		<!--
+		  根因修复：原 plist 同时写了 Bundles + Executables，Substrate/ElleKit
+		  多个 filter key 默认是 AND 关系。rootless(Dopamine) 上 SpringBoard 的
+		  Bundles=com.apple.springboard 匹配失败 → 整个 filter 永不匹配 → dylib
+		  从未被注入（表现就是两个诊断标记文件都不存在）。
+
+		  改为单一 Executables 键，按进程可执行文件名 SpringBoard 匹配，最可靠。
+		  加 Mode=Any 兜底：即便将来再加别的键也不会退回 AND。
+		-->
+		<key>Mode</key>
+		<string>Any</string>
 		<key>Executables</key>
 		<array>
 			<string>SpringBoard</string>
