@@ -1,42 +1,49 @@
 #import <UIKit/UIKit.h>
 #import "SFFloatingButton.h"
 
-// SpringBoard 进程内注入后挂载悬浮按钮。
+// ===== 一次性定位诊断版 =====
+// 不再猜 filter 怎么写。放宽 filter 到几乎所有 ObjC 进程，
+// 每个被注入的进程在 %ctor 里追加一行日志（含进程名 + bundle id）。
+// 只有 SpringBoard 才挂载悬浮球，避免每个 App 都弹球。
 //
-// 重要：不能依赖 UIApplicationDidFinishLaunchingNotification。
-// tweak 的 %ctor 在 SpringBoard 里执行时，该通知通常早已发出，
-// 监听它会导致回调永远不触发 —— 这是"装上了但没球"的一个根因。
-// 改为无条件延迟到主线程挂载，不依赖任何通知时机。
+// 诊断文件：/var/jb/var/mobile/swipfloat-diag.txt
+//   CTOR proc=<进程名> bundle=<bundleid>   ← 每个被注入的进程都会写
+//   MOUNT begin / MOUNT done               ← 仅 SpringBoard
 //
-// 诊断：写标记文件到 /var/jb/var/mobile/，用文件是否存在判断卡在哪一步。
-//   swipfloat-injected.txt —— %ctor 执行了（dylib 被注入成功）
-//   swipfloat-mounted.txt  —— 悬浮球 UI 挂上了
+// 判读：
+//   打开 Sileo 后再看 → 若有一堆不同进程的 CTOR 行 = 全局注入正常，
+//     仅 SpringBoard 没进 = SpringBoard 专属匹配问题（改 filter/越狱开关）
+//   若一条 CTOR 都没有 = Dopamine 全局 tweak injection 没生效（先在 App 里开开关）
 
-static NSString * const kInjectedMarker = @"/var/jb/var/mobile/swipfloat-injected.txt";
-static NSString * const kMountedMarker  = @"/var/jb/var/mobile/swipfloat-mounted.txt";
+static NSString * const kDiagPath = @"/var/jb/var/mobile/swipfloat-diag.txt";
 
-static void SFWriteMarker(NSString *path, NSString *text) {
-    [text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
-}
-
-static void SFInstallWhenReady(void) {
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        // 延迟 3 秒，确保 SpringBoard 的 window 层级已经稳定
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
-                       dispatch_get_main_queue(), ^{
-            NSLog(@"[SwiptFloat] installing, keyWindow=%@", [UIApplication sharedApplication].keyWindow);
-            [SFFloatingButton install];
-            SFWriteMarker(kMountedMarker, @"mounted\n");
-            NSLog(@"[SwiptFloat] install done");
-        });
-    });
+static void SFAppendDiag(NSString *msg) {
+    NSDateFormatter *fmt = [[NSDateFormatter alloc] init];
+    fmt.dateFormat = @"HH:mm:ss";
+    NSString *line = [NSString stringWithFormat:@"[%@] %@\n", [fmt stringFromDate:[NSDate date]], msg];
+    NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:kDiagPath];
+    if (fh) {
+        [fh seekToEndOfFile];
+        [fh writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];
+        [fh closeFile];
+    } else {
+        [line writeToFile:kDiagPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    }
 }
 
 %ctor {
     @autoreleasepool {
-        SFWriteMarker(kInjectedMarker, @"injected\n");
-        NSLog(@"[SwiptFloat] ctor fired in process");
-        SFInstallWhenReady();
+        NSString *proc = [[NSProcessInfo processInfo] processName] ?: @"(unknown)";
+        NSString *bundle = [[NSBundle mainBundle] bundleIdentifier] ?: @"(none)";
+        SFAppendDiag([NSString stringWithFormat:@"CTOR proc=%@ bundle=%@", proc, bundle]);
+
+        if ([proc isEqualToString:@"SpringBoard"]) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
+                SFAppendDiag(@"MOUNT begin");
+                [SFFloatingButton install];
+                SFAppendDiag(@"MOUNT done");
+            });
+        }
     }
 }

@@ -5,16 +5,17 @@
 	<key>Filter</key>
 	<dict>
 		<!--
-		  根因修复：原 plist 同时写了 Bundles + Executables，Substrate/ElleKit
-		  多个 filter key 默认是 AND 关系。rootless(Dopamine) 上 SpringBoard 的
-		  Bundles=com.apple.springboard 匹配失败 → 整个 filter 永不匹配 → dylib
-		  从未被注入（表现就是两个诊断标记文件都不存在）。
-
-		  改为单一 Executables 键，按进程可执行文件名 SpringBoard 匹配，最可靠。
-		  加 Mode=Any 兜底：即便将来再加别的键也不会退回 AND。
+		  一次性定位诊断版：放宽到几乎所有 ObjC 进程。
+		  NSObject 存在于所有 UIKit/Foundation 进程，Mode=Any 让 Classes 与
+		  Executables 任一命中即注入。每个被注入进程在 %ctor 写一行诊断日志。
+		  只有 SpringBoard 才挂球。定位后会把 filter 收窄回 SpringBoard。
 		-->
 		<key>Mode</key>
 		<string>Any</string>
+		<key>Classes</key>
+		<array>
+			<string>NSObject</string>
+		</array>
 		<key>Executables</key>
 		<array>
 			<string>SpringBoard</string>
